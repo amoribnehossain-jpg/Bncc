@@ -214,29 +214,17 @@
   <script>
     // Security check: validate admin access at script start
     (function() {
-      const raw = localStorage.getItem('bmarpc_cadet_jwt') || localStorage.getItem('bmarpc_cadet_token');
-      if (!raw) {
+      const token = localStorage.getItem('token');
+      if (!token) {
         window.location.href = 'login.html';
         return;
       }
       try {
-        const parsed = JSON.parse(raw);
-        const token = parsed.token || parsed;
-        // Check if this is a real JWT (not 'demo')
-        if (typeof token === 'string' && token !== 'demo' && token.includes('.')) {
-          const payload = JSON.parse(atob(token.split('.')[1]));
-          if (!payload.is_admin) {
-            alert('Access Denied');
-            window.location.href = 'profile.html';
-            return;
-          }
-        } else {
-          // Check stored cadet data for is_admin
-          if (!parsed.cadet || !parsed.cadet.is_admin) {
-            alert('Access Denied');
-            window.location.href = 'profile.html';
-            return;
-          }
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        if (!payload.is_admin) {
+          alert('Access Denied');
+          window.location.href = 'profile.html';
+          return;
         }
       } catch (e) {
         window.location.href = 'login.html';
@@ -244,6 +232,24 @@
     })();
 
     const API_URL = 'https://bncc.onrender.com';
+
+    function getAdminToken() {
+      const raw = localStorage.getItem('bmarpc_cadet_jwt') || localStorage.getItem('bmarpc_cadet_token');
+      if (!raw) return null;
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed.token || parsed;
+      } catch (e) {
+        return raw;
+      }
+    }
+
+    function authHeaders(extra) {
+      const t = getAdminToken();
+      const h = Object.assign({}, extra || {});
+      if (t && t !== 'demo') h['Authorization'] = 'Bearer ' + t;
+      return h;
+    }
 
     // Preview selected notice image
     document.getElementById('noticeImageInput')?.addEventListener('change', function(e) {
@@ -296,6 +302,7 @@
       try {
         const res = await fetch(API_URL + '/notices', {
           method: 'POST',
+          headers: authHeaders(),
           body: formData
         });
         const result = await res.json();
@@ -346,6 +353,7 @@
       try {
         const res = await fetch(API_URL + '/register', {
           method: 'POST',
+          headers: authHeaders(),
           body: formData
         });
         const result = await res.json();
@@ -410,7 +418,7 @@
     async function deleteNotice(id) {
       if (!confirm('Are you sure you want to delete this notice?')) return;
       try {
-        const res = await fetch(API_URL + '/notices/' + id, { method: 'DELETE' });
+        const res = await fetch(API_URL + '/notices/' + id, { method: 'DELETE', headers: authHeaders() });
         const result = await res.json();
         if (res.ok) {
           document.getElementById('notice-' + id).remove();
@@ -514,6 +522,7 @@
       try {
         const res = await fetch(API_URL + '/students/' + currentCadetNo, {
           method: 'PUT',
+          headers: authHeaders(),
           body: formData
         });
         const result = await res.json();
