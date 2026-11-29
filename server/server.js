@@ -509,6 +509,17 @@ app.post('/api/attendance', async (req, res) => {
   res.json({ message: `${data.length} attendance record(s) upserted`, records: data });
 });
 
+app.get('/api/attendance/flight-day/:flight_day_id', async (req, res) => {
+  const { data, error } = await supabase
+    .from('attendance')
+    .select('*')
+    .eq('flight_day_id', req.params.flight_day_id)
+    .order('id');
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ attendance: data || [] });
+});
+
 app.get('/api/attendance/:cadet_id', async (req, res) => {
   const { data, error } = await supabase
     .from('attendance')

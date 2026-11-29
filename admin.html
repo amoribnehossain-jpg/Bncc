@@ -44,6 +44,38 @@
     .file-upload-btn:hover { opacity: 0.9; }
     .photo-preview { margin-top: 1rem; }
     .photo-preview img { max-width: 100px; max-height: 100px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border); }
+
+    /* --- Attendance section --- */
+    .fd-pill-row { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.5rem 0 0.75rem; -webkit-overflow-scrolling: touch; }
+    .fd-pill {
+      padding: 0.5rem 1.1rem; border-radius: 2rem; border: 2px solid #38bdf8;
+      background: #e0f2fe; color: #0c4a6e; font-weight: 600; cursor: pointer;
+      white-space: nowrap; font-size: 0.85rem; transition: all 0.15s;
+      font-family: 'Montserrat', sans-serif; flex-shrink: 0;
+    }
+    .fd-pill:hover { background: #bae6fd; transform: translateY(-1px); }
+    .fd-pill.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .att-table, .sum-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .att-table th, .sum-table th {
+      background: #0f172a; color: #fff; padding: 0.7rem 1rem; text-align: left;
+      font-family: 'Montserrat', sans-serif; font-weight: 600; white-space: nowrap;
+    }
+    .att-table td, .sum-table td { padding: 0.65rem 1rem; border-bottom: 1px solid #e2e8f0; }
+    .att-table tbody tr:nth-child(odd), .sum-table tbody tr:nth-child(odd) { background: #f8fafc; }
+    .att-table tbody tr:nth-child(even), .sum-table tbody tr:nth-child(even) { background: #fff; }
+    .att-table select {
+      padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid #cbd5e1;
+      font-size: 0.85rem; cursor: pointer; min-width: 110px;
+    }
+    .att-table select.sel-present { border-color: #2e7d32; color: #2e7d32; font-weight: 600; }
+    .att-table select.sel-absent { border-color: #d32f2f; color: #d32f2f; font-weight: 600; }
+    .att-table select.sel-suspended { border-color: #b58900; color: #b58900; font-weight: 600; }
+    .att-save-bar {
+      position: sticky; bottom: 0; background: var(--white); padding: 0.75rem 0;
+      border-top: 2px solid #e2e8f0; display: flex; justify-content: flex-end;
+    }
+    .pct-val { font-weight: 700; font-family: 'Montserrat', sans-serif; }
+    .pct-bar { display: inline-block; height: 5px; border-radius: 3px; background: #38bdf8; vertical-align: middle; margin-left: 6px; }
     @media (max-width: 768px) {
       * {
         box-sizing: border-box;
@@ -125,6 +157,14 @@
       h3 {
         font-size: 1.1rem;
       }
+      /* Attendance */
+      .att-table th, .att-table td,
+      .sum-table th, .sum-table td {
+        font-size: 0.85rem; padding: 0.5rem 0.6rem;
+      }
+      .att-table select { min-width: 90px; font-size: 0.8rem; }
+      .pct-bar { display: none; }
+      .att-save-bar { position: static; padding: 0.75rem 0; }
       /* Edit Cadet Modal */
       #editModal {
         align-items: flex-start !important;
@@ -261,6 +301,69 @@
       </div>
       <div id="cadetsList" class="notice-list">
         <p>Loading cadets...</p>
+      </div>
+    </div>
+
+    <!-- Manage Attendance Section -->
+    <div class="card">
+      <h2>Manage Attendance</h2>
+
+      <!-- Flight Day Picker -->
+      <div class="input-row">
+        <div class="input-group" style="max-width: 200px;">
+          <label>Flight Date</label>
+          <input type="date" id="flightDayInput">
+        </div>
+        <div class="input-group" style="max-width: 160px; align-self: flex-end;">
+          <button class="btn btn-add" onclick="setFlightDay()" style="width: 100%;">Set Flight Day</button>
+        </div>
+      </div>
+
+      <!-- Recent Flight Days Pill List -->
+      <div style="margin-bottom: 1.5rem;">
+        <label style="font-weight: 600; color: var(--text); display: block; margin-bottom: 0.5rem;">Recent Flight Days</label>
+        <div id="fdPillRow" class="fd-pill-row">
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0.25rem 0;">No flight days recorded.</p>
+        </div>
+      </div>
+
+      <!-- Attendance Marking Table -->
+      <div id="attTableWrap" style="display: none;">
+        <div style="overflow-x: auto;">
+          <table class="att-table" id="attTable">
+            <thead>
+              <tr>
+                <th>Cadet No</th>
+                <th>Full Name</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="attTableBody"></tbody>
+          </table>
+        </div>
+        <div class="att-save-bar">
+          <button class="btn btn-save" onclick="saveAttendance()">Save Attendance</button>
+        </div>
+        <p id="attMsg"></p>
+      </div>
+
+      <!-- Attendance Summary -->
+      <h3 style="margin: 2rem 0 1rem; color: var(--primary);">Attendance Summary</h3>
+      <div id="sumTableWrap" style="overflow-x: auto;">
+        <table class="sum-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Present</th>
+              <th>Absent</th>
+              <th>Suspended</th>
+              <th>Attendance %</th>
+            </tr>
+          </thead>
+          <tbody id="sumTableBody">
+            <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Loading summary...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
@@ -655,6 +758,189 @@
 
     // Load cadets on page load
     loadCadets();
+
+    // ==================== Attendance ====================
+
+    let selectedFlightDay = null;
+    let allCadets = [];
+    let attDirty = false;
+
+    function fmtDate(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    async function loadFlightDays() {
+      try {
+        const res = await fetch(API_URL + '/api/flight-days');
+        const data = await res.json();
+        const days = (data.flightDays || []).slice(0, 10);
+        const row = document.getElementById('fdPillRow');
+
+        if (days.length === 0) {
+          row.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem; margin: 0.25rem 0;">No flight days recorded.</p>';
+          return;
+        }
+
+        row.innerHTML = days.map(function(fd) {
+          const isActive = selectedFlightDay === fd.id ? ' active' : '';
+          return '<button class="fd-pill' + isActive + '" data-fd="' + fd.id + '" onclick="selectFlightDay(' + fd.id + ')">' + fmtDate(fd.date) + '</button>';
+        }).join('');
+      } catch (e) {
+        document.getElementById('fdPillRow').innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">Error loading flight days.</p>';
+      }
+    }
+
+    async function setFlightDay() {
+      const dateVal = document.getElementById('flightDayInput').value;
+      if (!dateVal) return alert('Please pick a date first.');
+      try {
+        const res = await fetch(API_URL + '/api/flight-days', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ date: dateVal })
+        });
+        const result = await res.json();
+        if (res.ok) {
+          document.getElementById('flightDayInput').value = '';
+          loadFlightDays();
+          loadSummary();
+        } else {
+          alert(result.error || 'Failed to set flight day');
+        }
+      } catch (e) {
+        alert('Server error');
+      }
+    }
+
+    function selectFlightDay(fdId) {
+      selectedFlightDay = fdId;
+
+      // Update pill active state without re-fetching
+      document.querySelectorAll('.fd-pill').forEach(function(pill) {
+        pill.classList.toggle('active', parseInt(pill.dataset.fd) === fdId);
+      });
+
+      loadAttendanceForDay(fdId);
+    }
+
+    async function loadAttendanceForDay(fdId) {
+      const wrap = document.getElementById('attTableWrap');
+      const body = document.getElementById('attTableBody');
+      wrap.style.display = 'block';
+      document.getElementById('attMsg').innerHTML = '';
+
+      try {
+        // Fetch all cadets + all attendance for this flight day in parallel
+        const [cadetsRes, attRes] = await Promise.all([
+          fetch(API_URL + '/api/cadets'),
+          fetch(API_URL + '/api/attendance/flight-day/' + fdId)
+        ]);
+
+        const cadetsData = await cadetsRes.json();
+        const attData = await attRes.json();
+        allCadets = cadetsData.students || [];
+
+        // Build a map: cadet_id -> status
+        const statusMap = {};
+        (attData.attendance || []).forEach(function(a) {
+          statusMap[a.cadet_id] = a.status;
+        });
+
+        body.innerHTML = allCadets.map(function(c) {
+          const current = statusMap[c.id] || '';
+          const cls = current ? ' sel-' + current.toLowerCase().replace(/[^a-z]/g, '') : '';
+          return '<tr>' +
+            '<td>' + c.cadetNo + '</td>' +
+            '<td>' + c.name + '</td>' +
+            '<td><select data-cadet="' + c.id + '" class="' + cls + '" onchange="markStatus(this)">' +
+              '<option value=""' + (!current ? ' selected' : '') + '>–</option>' +
+              '<option value="Present"' + (current === 'Present' ? ' selected' : '') + '>Present</option>' +
+              '<option value="Absent"' + (current === 'Absent' ? ' selected' : '') + '>Absent</option>' +
+              '<option value="Suspended"' + (current === 'Suspended' ? ' selected' : '') + '>Suspended</option>' +
+            '</select></td>' +
+          '</tr>';
+        }).join('');
+
+        attDirty = false;
+      } catch (e) {
+        body.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #d32f2f;">Error loading attendance.</td></tr>';
+      }
+    }
+
+    function markStatus(sel) {
+      attDirty = true;
+      sel.className = 'sel-' + sel.value.toLowerCase();
+    }
+
+    async function saveAttendance() {
+      if (!selectedFlightDay) return;
+      if (!attDirty) return alert('Nothing to save — no status has been changed.');
+
+      const records = [];
+      document.querySelectorAll('#attTableBody select').forEach(function(sel) {
+        if (sel.value) {
+          records.push({ cadet_id: parseInt(sel.dataset.cadet), flight_day_id: selectedFlightDay, status: sel.value });
+        }
+      });
+
+      if (records.length === 0) return alert('No statuses selected.');
+
+      try {
+        const res = await fetch(API_URL + '/api/attendance', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(records)
+        });
+        const result = await res.json();
+        const msg = document.getElementById('attMsg');
+        if (res.ok) {
+          msg.innerHTML = '<div class="success">' + result.message + '</div>';
+          attDirty = false;
+          loadSummary();
+        } else {
+          msg.innerHTML = '<div class="error">' + result.error + '</div>';
+        }
+      } catch (e) {
+        document.getElementById('attMsg').innerHTML = '<div class="error">Server error</div>';
+      }
+    }
+
+    async function loadSummary() {
+      try {
+        const res = await fetch(API_URL + '/api/admin/attendance-summary', {
+          headers: authHeaders()
+        });
+        const data = await res.json();
+        const body = document.getElementById('sumTableBody');
+        const rows = data.summary || [];
+
+        if (rows.length === 0) {
+          body.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No cadets found.</td></tr>';
+          return;
+        }
+
+        body.innerHTML = rows.map(function(r) {
+          const pct = r.attendancePercentage;
+          const barW = Math.min(pct, 100);
+          const color = pct >= 75 ? '#2e7d32' : pct >= 50 ? '#b58900' : '#d32f2f';
+          return '<tr>' +
+            '<td>' + r.name + '</td>' +
+            '<td>' + r.present + '</td>' +
+            '<td>' + r.absent + '</td>' +
+            '<td>' + r.suspended + '</td>' +
+            '<td><span class="pct-val" style="color:' + color + ';">' + pct + '%</span><span class="pct-bar" style="width:' + barW + 'px; background:' + color + ';"></span></td>' +
+          '</tr>';
+        }).join('');
+      } catch (e) {
+        document.getElementById('sumTableBody').innerHTML =
+          '<tr><td colspan="5" style="text-align: center; color: #d32f2f;">Error loading summary.</td></tr>';
+      }
+    }
+
+    // Initial load
+    loadFlightDays();
+    loadSummary();
   </script>
 </body>
 </html>
