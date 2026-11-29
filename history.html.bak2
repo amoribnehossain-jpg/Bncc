@@ -9,7 +9,9 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css">
   <style>
-    /* History Page Specific Styles */
+    :root {
+      --white: #ffffff;
+    }
     .history-banner {
       position: relative;
       min-height: 400px;
@@ -51,142 +53,9 @@
       margin: 0 auto;
     }
 
-    /* Timeline Section */
-    .timeline-section {
-      padding: 5rem 0;
-      background: var(--bg);
-    }
-
-    .timeline-container {
-      max-width: 1000px;
-      margin: 0 auto;
-      padding: 0 1.5rem;
-      position: relative;
-    }
-
-    .timeline-container::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 50%;
-      width: 4px;
-      background: var(--sky);
-      transform: translateX(-50%);
-      border-radius: 2px;
-    }
-
-    .timeline-item {
-      position: relative;
-      width: 100%;
-      padding: 2rem 0;
-      display: flex;
-      align-items: center;
-    }
-
-    .timeline-item:nth-child(odd) {
-      justify-content: flex-start;
-    }
-
-    .timeline-item:nth-child(even) {
-      justify-content: flex-end;
-    }
-
-    .timeline-item:nth-child(odd) .timeline-card {
-      margin-right: auto;
-      margin-left: 0;
-    }
-
-    .timeline-item:nth-child(even) .timeline-card {
-      margin-left: auto;
-      margin-right: 0;
-    }
-
-    .timeline-card {
-      background: var(--white);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: var(--shadow);
-      transition: var(--transition);
-      width: 45%;
-      max-width: 480px;
-      min-width: 320px;
-      position: relative;
-    }
-
-    .timeline-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-lg);
-    }
-
-    .timeline-card::before {
-      content: '';
-      position: absolute;
-      top: 50%;
-      width: 20px;
-      height: 20px;
-      background: var(--sky);
-      border: 4px solid var(--white);
-      border-radius: 50%;
-      transform: translateY(-50%);
-      z-index: 1;
-      box-shadow: 0 0 0 2px var(--sky);
-    }
-
-    .timeline-item:nth-child(odd) .timeline-card::before {
-      right: -60px;
-    }
-
-    .timeline-item:nth-child(even) .timeline-card::before {
-      left: -60px;
-    }
-
-    .timeline-year {
-      display: inline-block;
-      background: var(--sky);
-      color: var(--white);
-      font-weight: 700;
-      font-size: 0.85rem;
-      padding: 0.35rem 0.9rem;
-      border-radius: 6px;
-      margin-bottom: 1rem;
-      letter-spacing: 0.5px;
-    }
-
-    .timeline-card h3 {
-      font-size: 1.05rem;
-      color: var(--heading);
-      font-weight: 600;
-      line-height: 1.5;
-      margin-bottom: 0;
-    }
-
     @media (max-width: 768px) {
       .history-banner {
         min-height: 300px;
-      }
-
-      .timeline-container::before {
-        left: 20px;
-      }
-
-      .timeline-item {
-        justify-content: flex-start !important;
-        padding-left: 50px;
-      }
-
-      .timeline-item:nth-child(odd) .timeline-card,
-      .timeline-item:nth-child(even) .timeline-card {
-        margin: 0;
-        width: 100%;
-        max-width: none;
-      }
-
-      .timeline-item:nth-child(odd) .timeline-card::before,
-      .timeline-item:nth-child(even) .timeline-card::before {
-        left: -50px;
-        right: auto;
       }
     }
   </style>
@@ -352,6 +221,40 @@
         <div class="timeline-card">
           <span class="timeline-year">1979</span>
           <h3>Then-President Ziaur Rahman merged the cadet corps to establish the Bangladesh National Cadet Corps (BNCC) through a government order.</h3>
+        </div>
+      </div>
+
+      <div class="timeline-item" data-aos="fade-up">
+        <div class="timeline-card conclusion-card">
+          <h3>Today &mdash; And the Story Continues</h3>
+          <p>From 1920 to the present day, BNCC has stood as a cornerstone of national youth development in Bangladesh. At BMARPC, the Air Wing carries forward this legacy &mdash; training the next generation of cadets in leadership, discipline, and aerial skills. Our journey is far from over; the sky remains the limit.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Memorial Spotlight Section -->
+  <section class="memorial-section">
+    <div class="memorial-container">
+      <!-- Left Side: Portrait -->
+      <div class="memorial-image">
+        <img src="images/matiur-rahman-portrait.jpg" alt="Bir Sreshtho Matiur Rahman">
+        <div class="medal-badge">
+          <i class="fas fa-medal"></i> Bir Sreshtho
+        </div>
+      </div>
+
+      <!-- Right Side: Text & Group Photo -->
+      <div class="memorial-content">
+        <h2>Flight Lieutenant Matiur Rahman</h2>
+        <h4>Bir Sreshtho (Posthumous)</h4>
+        <p>Flight Lieutenant Matiur Rahman was a brave pilot of the Pakistan Air Force who made the ultimate sacrifice for the independence of Bangladesh. On August 20, 1971, he attempted a daring escape by hijacking a T-33 training aircraft to defect to India and join the Liberation War. Tragically, the plane crashed near Thakurgaon, and he embraced martyrdom.</p>
+        <p>For his supreme sacrifice and unwavering patriotism, he was posthumously awarded the 'Bir Sreshtho', the highest gallantry award of Bangladesh. His legacy remains a shining example of courage and patriotism for all BNCC cadets.</p>
+
+        <!-- Group Photo -->
+        <div class="memorial-group-photo">
+          <img src="images/matiur-rahman-group.jpg" alt="Matiur Rahman with fellow officers">
+          <p class="caption">Flight Lieutenant Matiur Rahman with fellow officers.</p>
         </div>
       </div>
     </div>
