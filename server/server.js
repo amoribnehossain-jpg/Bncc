@@ -469,6 +469,104 @@ app.delete('/students/:cadetNo', verifyAdmin, async (req, res) => {
   res.json({ message: 'Cadet deleted successfully' });
 });
 
+// ---------- Flight Days & Attendance ----------
+
+app.post('/api/flight-days', async (req, res) => {
+  const { date } = req.body;
+  if (!date) return res.status(400).json({ error: 'date is required' });
+
+  const { data, error } = await supabase
+    .from('flight_days')
+    .insert({ date })
+    .select();
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(201).json({ message: 'Flight day added', flightDay: data[0] });
+});
+
+app.get('/api/flight-days', async (req, res) => {
+  const { data, error } = await supabase
+    .from('flight_days')
+    .select('*')
+    .order('date', { ascending: false });
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ flightDays: data || [] });
+});
+
+app.post('/api/attendance', async (req, res) => {
+  const records = req.body;
+  if (!Array.isArray(records) || records.length === 0) {
+    return res.status(400).json({ error: 'Expected a non-empty array of attendance records' });
+  }
+
+  const { data, error } = await supabase
+    .from('attendance')
+    .upsert(records, { onConflict: 'cadet_id,flight_day_id' })
+    .select();
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ message: `${data.length} attendance record(s) upserted`, records: data });
+});
+
+app.get('/api/attendance/:cadet_id', async (req, res) => {
+  const { data, error } = await supabase
+    .from('attendance')
+    .select('*, flight_days(*)')
+    .eq('cadet_id', req.params.cadet_id)
+    .order('id');
+
+  if (error) return res.status(500).json({ error: error.message });
+
+  const records = (data || []).map(r => ({
+    ...r,
+    date: r.flight_days ? r.flight_days.date : null,
+  }));
+
+  res.json({ attendance: records });
+});
+
+app.get('/api/admin/attendance-summary', verifyAdmin, async (req, res) => {
+  const [cadetsRes, flightDaysRes, attendanceRes] = await Promise.all([
+    supabase.from('cadets').select('id, name, cadet_no, roll_sec, batch, rank, shift, nationality, sex, photo_url, is_admin'),
+    supabase.from('flight_days').select('id'),
+    supabase.from('attendance').select('*'),
+  ]);
+
+  if (cadetsRes.error) return res.status(500).json({ error: cadetsRes.error.message });
+  if (flightDaysRes.error) return res.status(500).json({ error: flightDaysRes.error.message });
+  if (attendanceRes.error) return res.status(500).json({ error: attendanceRes.error.message });
+
+  const totalFlightDays = (flightDaysRes.data || []).length;
+  const allAttendance = attendanceRes.data || [];
+
+  const summary = (cadetsRes.data || []).map(cadet => {
+    const cadetRecords = allAttendance.filter(a => a.cadet_id === cadet.id);
+    const present = cadetRecords.filter(a => a.status === 'Present').length;
+    const absent = cadetRecords.filter(a => a.status === 'Absent').length;
+    const suspended = cadetRecords.filter(a => a.status === 'Suspended').length;
+    const attendancePct = totalFlightDays > 0 ? Math.round((present / totalFlightDays) * 100) : 0;
+
+    return {
+      cadetId: cadet.id,
+      name: cadet.name,
+      cadetNo: cadet.cadet_no,
+      rollSec: cadet.roll_sec,
+      batch: cadet.batch,
+      rank: cadet.rank,
+      shift: cadet.shift,
+      present,
+      absent,
+      suspended,
+      totalMarked: cadetRecords.length,
+      totalFlightDays,
+      attendancePercentage: attendancePct,
+    };
+  });
+
+  res.json({ totalFlightDays, summary });
+});
+
 // ---------- Boot ----------
 
 seedDefaultUsers().catch(err => console.error('Seed failed:', err.message));
