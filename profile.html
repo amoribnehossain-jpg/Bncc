@@ -474,6 +474,29 @@
       color: var(--white);
       box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
     }
+
+    /* Attendance section on profile */
+    .att-stats { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .att-stat-card {
+      background: var(--white); border-radius: var(--radius); padding: 1rem;
+      flex: 1 1 120px; min-width: 120px; text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid var(--border);
+    }
+    .att-stat-card::before { content: ''; display: block; height: 3px; width: 30px;
+      margin: 0 auto 0.5rem; border-radius: 2px; background: var(--accent); }
+    .att-stat-card .att-value { font-family: 'Montserrat', sans-serif; font-size: 1.6rem;
+      font-weight: 700; color: var(--primary); }
+    .att-stat-card .att-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; }
+    .att-table-profile { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    .att-table-profile th, .att-table-profile td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+    .att-table-profile th { background: var(--primary); color: var(--white); font-weight: 600; }
+    .att-table-profile tbody tr:nth-child(odd) { background: #f8f9fa; }
+    .att-badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 2rem;
+      font-family: 'Montserrat', sans-serif; font-size: 0.75rem; font-weight: 600; }
+    .badge-present { background: #d4edda; color: #2e7d32; }
+    .badge-absent { background: #f8d7da; color: #c82333; }
+    .badge-suspended { background: #fff3cd; color: #856404; }
+    .att-empty { text-align: center; padding: 2rem; color: var(--text-muted); font-style: italic; }
     .btn-primary:hover {
       background: linear-gradient(135deg, var(--accent-hover), var(--accent));
       transform: translateY(-2px);
@@ -581,7 +604,45 @@
           </div>
         </div>
       </div>
+
+      <!-- Attendance Section -->
+      <div class="cv-section">
+        <h3><i class="fas fa-clipboard-list" style="color: var(--accent);"></i> Attendance Record</h3>
+
+        <!-- Summary Cards -->
+        <div class="att-stats">
+          <div class="att-stat-card">
+            <div class="att-badge badge-present">Present</div>
+            <div class="att-value" id="attPresentPct">0%</div>
+            <div class="att-label">Attendance %</div>
+          </div>
+          <div class="att-stat-card">
+            <div class="att-badge badge-present" style="background:#d4edda; color:#2e7d32;">Present</div>
+            <div class="att-value" id="attPresentCount">0</div>
+            <div class="att-label">Total Present</div>
+          </div>
+          <div class="att-stat-card">
+            <div class="att-badge badge-absent" style="background:#f8d7da; color:#c82333;">Absent</div>
+            <div class="att-value" id="attAbsentCount">0</div>
+            <div class="att-label">Total Absent</div>
+          </div>
+        </div>
+
+        <!-- Attendance Table -->
+        <table class="att-table-profile">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="attTableBody">
+            <tr><td colspan="2" class="att-empty">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
+
     <button onclick="logout()" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
   </div>
   <script>
@@ -620,6 +681,41 @@
     function toggleAdminControls() {
       const section = document.getElementById('cadet-management');
       section.style.display = section.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // Load cadet attendance
+    async function loadAttendance(cadetId) {
+      const tbody = document.getElementById('attTableBody');
+      try {
+        const res = await fetch(API_URL + '/api/attendance/' + cadetId);
+        const result = await res.json();
+
+        if (result.attendance && result.attendance.length > 0) {
+          const records = result.attendance;
+          const total = records.length;
+          const present = records.filter(r => r.status === 'Present').length;
+          const absent = records.filter(r => r.status === 'Absent').length;
+
+          document.getElementById('attPresentPct').textContent = total > 0 ? Math.round((present / total) * 100) + '%' : '0%';
+          document.getElementById('attPresentCount').textContent = present;
+          document.getElementById('attAbsentCount').textContent = absent;
+
+          tbody.innerHTML = records.map(r => {
+            const date = r.date ? new Date(r.date.replace(' ', 'T')).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+            let badgeCls = 'badge-present';
+            if (r.status === 'Absent') badgeCls = 'badge-absent';
+            else if (r.status === 'Suspended') badgeCls = 'badge-suspended';
+            return '<tr><td>' + date + '</td><td><span class="att-badge ' + badgeCls + '">' + r.status + '</span></td></tr>';
+          }).join('');
+        } else {
+          tbody.innerHTML = '<tr><td colspan="2" class="att-empty">No attendance records found yet</td></tr>';
+          document.getElementById('attPresentPct').textContent = '0%';
+          document.getElementById('attPresentCount').textContent = '0';
+          document.getElementById('attAbsentCount').textContent = '0';
+        }
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="2" class="att-empty">Error loading attendance</td></tr>';
+      }
     }
 
     async function loadCadets(searchTerm = '') {
@@ -703,6 +799,9 @@
       } else {
         document.getElementById('profilePhotoSection').innerHTML = '<div style="width:140px; height:140px; border:4px solid var(--accent); border-radius:50%; background:linear-gradient(135deg, var(--accent), var(--accent-dark)); display:flex; align-items:center; justify-content:center; margin:0 auto;"><i class="fas fa-user" style="font-size:60px; color:var(--white); opacity:0.8;"></i></div>';
       }
+
+      // Load this cadet's attendance records
+      loadAttendance(cadet.id);
     } else {
       window.location.href = 'login.html';
     }
