@@ -513,8 +513,8 @@
     <div class="profile-card">
       <div class="mobile-profile-banner">
         <img src="images/bncc-logo.jpg" alt="BNCC Logo" class="banner-logo">
-        <h2 class="banner-name" id="bannerName">Amor Ibne Hossain</h2>
-        <p class="banner-rank" id="bannerRank">Cadet Lance Corporal</p>
+        <h2 class="banner-name" id="header-cadet-name">Amor Ibne Hossain</h2>
+        <p class="banner-rank" id="header-cadet-rank">Cadet Lance Corporal</p>
       </div>
       <div class="rank-badge" id="profileBadge">
         <i class="fas fa-star"></i> Cadet
@@ -792,6 +792,14 @@
         const latest = cadet.attendance[cadet.attendance.length - 1];
         document.getElementById('attendance-status').innerHTML = '<i class="fas fa-user-' + (latest.status === 'Present' ? 'check-circle' : 'times-circle') + '"></i> ' + latest.status;
       }
+
+      // Update mobile header with cadet's name and rank
+      if (cadet.full_name) {
+        document.getElementById('header-cadet-name').textContent = cadet.full_name;
+      } else if (cadet.name) {
+        document.getElementById('header-cadet-name').textContent = cadet.name;
+      }
+      document.getElementById('header-cadet-rank').textContent = cadet.rank;
       if (cadet.photoUrl) {
         const photoEl = document.getElementById('profilePhoto');
         photoEl.src = cadet.photoUrl;
